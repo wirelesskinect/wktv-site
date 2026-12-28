@@ -218,7 +218,7 @@ function PaymentContent() {
     <div className="mb-6">
       <p className="field-label">Where should we ship your box?</p>
       <p className="field-hint" style={{ marginTop: 0, marginBottom: 12 }}>
-        Your {plan.device} box arrives with WKTV already installed. US addresses only.
+        Your {plan.device} order arrives with WKTV already installed. US addresses only. Confirm stock with support before paying.
       </p>
       <label htmlFor="ship-name" className="field-label" style={{ fontSize: 13 }}>Full name</label>
       <input id="ship-name" type="text" value={ship.name} onChange={setShipField('name')} autoComplete="shipping name" maxLength={80} required />
@@ -354,7 +354,7 @@ function PaymentContent() {
               <p className="text-xs uppercase tracking-widest text-muted mb-1">Your plan</p>
               <p className="text-lg font-bold">{plan.name}</p>
               <p className="text-sm text-muted">{plan.connections} connection{plan.connections > 1 ? 's' : ''} · {plan.duration}{plan.ships ? ' of service' : ''}</p>
-              {plan.ships && <p className="text-sm text-muted">📦 {plan.device} box · WKTV pre-installed · shipped to you</p>}
+              {plan.ships && <p className="text-sm text-muted">📦 {plan.device} · WKTV pre-installed · shipped to you</p>}
             </div>
             <div className="text-right">
               <p className="text-xs uppercase tracking-widest text-muted mb-1">Total</p>
@@ -430,8 +430,8 @@ function PaymentContent() {
                 Disclaimer: put <b>only {noteCode}</b> in the note. Please don’t write anything else, like the plan or service name.
                 {' '}
                 {plan.kind === 'bundle'
-                  ? '(Box codes: PLUS or PRO = which box, then M = monthly, A + connections for annual, or L + connections for lifetime. Example: PROA2 = ONN 4K Pro, annual, 2 connections.)'
-                  : '(Codes: A = annual, M = 1 month, L = lifetime; the number is how many connections. Example: A2 = annual, 2 connections.)'}
+                  ? '(Box codes: PLUS or PRO = primary box; A + connections = annual. P and R followed by numbers indicate additional Plus and Pro boxes. Copy the exact code above.)'
+                  : '(Copy the exact code above. A = annual, M = monthly, M3C1 = 3 months, M6C1 = 6 months, L = lifetime.)'}
               </p>
             </div>
 
