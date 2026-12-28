@@ -37,3 +37,21 @@
 .box-summary .fine{text-align:center;margin:12px 0 0}
 @media(max-width:950px){.boxes{grid-template-columns:1fr;padding:28px;gap:26px}}
 @media(max-width:650px){.boxes{padding:20px;border-radius:18px;margin-top:18px}.boxes h3{font-size:28px}.box-builder{padding:18px}.choice-grid{gap:10px}.choice-body{padding:14px 12px 12px 40px}.choice-body::before{left:12px;top:16px}.choice-price{font-size:22px}.box-summary .line.total strong{font-size:32px}}
+
+/* Flexible term and annual streaming bundles */
+.monthly .annual-pick{margin:6px 0 16px}.monthly .annual-pick select{font-size:14px;min-height:46px;padding-left:10px}
+.extra-box-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.extra-box-grid .annual-pick{margin-top:0}
+.box-summary [hidden],.monthly [hidden]{display:none!important}
+.box-compare{margin:22px 0 0;padding:30px;border:1px solid #ffffff22;border-radius:20px;background:#18181d}
+.box-compare h3{font-size:clamp(24px,3vw,32px);margin:10px 0}
+.box-compare-scroll{overflow-x:auto;margin-top:18px}
+.box-compare table{width:100%;min-width:480px;border-collapse:collapse;text-align:left;font-size:14px}
+.box-compare th,.box-compare td{padding:12px 14px;border-bottom:1px solid #ffffff22}
+.box-compare thead th{background:#be1824;color:#fff}
+.box-compare tbody th{color:inherit;font-weight:700}
+.box-compare tbody tr:nth-child(even){background:#ffffff06}
+html[data-theme="light"] .box-compare{background:#fff;color:#161616;border-color:#ddd}
+html[data-theme="light"] .box-compare th,html[data-theme="light"] .box-compare td{border-bottom-color:#ddd}
+html[data-theme="light"] .box-compare tbody tr:nth-child(even){background:#00000006}
+@media(max-width:650px){.extra-box-grid{grid-template-columns:1fr}.box-compare{padding:18px}}
