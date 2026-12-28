@@ -17,6 +17,27 @@
 
   /* ---------- exact phrases (English → Spanish) ---------- */
   var DICT = {
+    "Explore annual & lifetime box packages ↓": "Explora los paquetes anuales y de por vida con caja ↓",
+    "Annual or lifetime service": "Servicio anual o de por vida",
+    "Up to 5 connections": "Hasta 5 conexiones",
+    "Service duration": "Duración del servicio",
+    "Annual — 1 year": "Anual — 1 año",
+    "Lifetime — one-time payment": "De por vida — pago único",
+    "ONE-TIME PAYMENT · BEST LIFETIME VALUE": "PAGO ÚNICO · MEJOR VALOR DE POR VIDA",
+    "Lifetime streaming packages": "Paquetes de streaming de por vida",
+    "ONN device with WKTV pre-installed + lifetime access. No annual renewals.": "Dispositivo ONN con WKTV preinstalado + acceso de por vida. Sin renovaciones anuales.",
+    "1 connection": "1 conexión",
+    "5 connections · Best value": "5 conexiones · Mejor valor",
+    "ONN 4K Plus ($100 device)": "ONN 4K Plus (dispositivo $100)",
+    "ONN 4K Pro ($150 device)": "ONN 4K Pro (dispositivo $150)",
+    "First box includes the ONN device with WKTV pre-installed + lifetime plan.": "La primera caja incluye el dispositivo ONN con WKTV preinstalado + plan de por vida.",
+    "First box includes the ONN device with WKTV pre-installed + lifetime plan. Subject to stock availability.": "La primera caja incluye el dispositivo ONN con WKTV preinstalado + plan de por vida. Sujeto a disponibilidad.",
+    "ONN 4K Plus · Lifetime package": "ONN 4K Plus · Paquete de por vida",
+    "ONN 4K Pro · Lifetime package": "ONN 4K Pro · Paquete de por vida",
+    "One-time payment. No annual renewals. US shipping.": "Pago único. Sin renovaciones anuales. Envío dentro de EE. UU.",
+    "4K Plus · 5 connections — $950 ↗": "4K Plus · 5 conexiones — $950 ↗",
+    "4K Pro · 5 connections — $1,000 ↗": "4K Pro · 5 conexiones — $1,000 ↗",
+    "Yes. Annual ONN 4K Plus packages start at $275 and ONN 4K Pro packages start at $325. Lifetime packages are $750 or $800 for 1 connection, and $950 or $1,000 for 5 connections (Plus or Pro respectively). Each package includes the first box with WKTV pre-installed. Add extra Plus boxes for $90 each or extra Pro boxes for $125 each, subject to stock availability.": "Sí. Los paquetes anuales ONN 4K Plus empiezan en $275 y ONN 4K Pro en $325. Los paquetes de por vida cuestan $750 o $800 para 1 conexión y $950 o $1,000 para 5 conexiones (Plus o Pro, respectivamente). Cada paquete incluye la primera caja con WKTV preinstalado. Añade cajas Plus por $90 o Pro por $125 cada una, sujeto a disponibilidad.",
     "Find the plan that fits you.": "Encuentra el plan ideal para ti.",
     "Choose your subscription": "Elige tu suscripción",
     "1 Month — $30": "1 mes — $30",
@@ -334,6 +355,8 @@
   function screens(n) { return n + (+n === 1 ? ' pantalla' : ' pantallas'); }
   function per(u) { return u === 'month' ? 'mes' : 'año'; }
   var PATTERNS = [
+    [/^(\d+) connections? · Lifetime access$/, function (m) { return conn(m[1]) + ' · Acceso de por vida'; }],
+    [/^(\d+) connections? — (\$[\d.,]+) · Best lifetime value$/, function (m) { return conn(m[1]) + ' — ' + m[2] + ' · Mejor valor de por vida'; }],
     [/^Equivalent to (\$[\d.,]+)\/month$/, function (m) { return 'Equivale a ' + m[1] + '/mes'; }],
     [/^Save (\$[\d.,]+) compared to monthly payments$/, function (m) { return 'Ahorra ' + m[1] + ' frente a pagos mensuales'; }],
     [/^(\$[\d.,]+)\/month$/, function (m) { return m[1] + '/mes'; }],
