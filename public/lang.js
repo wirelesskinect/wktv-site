@@ -40,6 +40,7 @@
     "to watch on multiple screens": "para ver en varias pantallas",
     "Additional streaming boxes": "Cajas de streaming adicionales",
     "available separately": "disponibles por separado",
+    "First box includes the ONN device with WKTV pre-installed + 1-year plan.": "La primera caja incluye el dispositivo ONN con WKTV preinstalado + plan de 1 año.",
     "Includes one streaming box, installation, setup and 12 months of service.": "Incluye una caja de streaming, instalación, configuración y 12 meses de servicio.",
     "Additional streaming boxes (optional)": "Cajas de streaming adicionales (opcional)",
     "Additional ONN 4K Plus (+$90 each)": "ONN 4K Plus adicional (+$90 cada uno)",
