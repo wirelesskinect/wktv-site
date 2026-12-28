@@ -31,6 +31,8 @@ export const siteConfig = {
     ],
     monthly: [
       { id: 'monthly-1', name: 'Monthly', price: 30, connections: 1, duration: 'month' },
+      { id: 'months-3', name: '3 Months', price: 80, connections: 1, duration: '3 months' },
+      { id: 'months-6', name: '6 Months', price: 150, connections: 1, duration: '6 months' },
     ],
     annual: [
       { id: 'annual-1', name: '1 Connection', price: 175, connections: 1, duration: 'year' },
