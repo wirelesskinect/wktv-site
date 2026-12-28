@@ -50,8 +50,21 @@ export const PLAN_LIST: Plan[] = [
   { id: 'lifetime-5', name: 'Lifetime 5 Connections', price: 850, connections: 5, duration: 'lifetime', kind: 'lifetime', badge: 'Best Lifetime Value' },
 ]
 const ALL_BOX_PLANS = boxBundles(PLAN_LIST)
-// Retain previously offered monthly/lifetime IDs for historical orders.
-PLAN_LIST.push(...ALL_BOX_PLANS.filter(p => p.months === 12))
+// Retain prior monthly/lifetime IDs and their prices for historical orders.
+// New lifetime box packages use separate IDs so old pending orders stay intact.
+// The owner specified fixed lifetime bundle totals; the service portion in
+// these packages is $650 (1 connection) or $850 (5 connections).
+export const LIFETIME_BUNDLE_SERVICE = { 1: 650, 5: 850 } as const
+const NEW_LIFETIME_BOX_PLANS: Plan[] = BOXES.flatMap(box => ([1, 5] as const).map(connections => ({
+  id: `box-${box.key}-lifetime-v2-${connections}`,
+  name: `${box.device} Box + Lifetime · ${connections} Connection${connections === 1 ? '' : 's'}`,
+  price: box.setupFee + LIFETIME_BUNDLE_SERVICE[connections],
+  connections, duration: 'lifetime', kind: 'bundle' as const,
+  months: 1200, device: box.device, ships: true, setupFee: box.setupFee,
+  servicePlanId: `lifetime-${connections}`, boxKey: box.key,
+  ...(connections === 5 ? { badge: 'Best Lifetime Value' } : {}),
+})))
+PLAN_LIST.push(...ALL_BOX_PLANS.filter(p => p.months === 12), ...NEW_LIFETIME_BOX_PLANS)
 export const EXTRA_BOX_PRICES = { plus: 90, pro: 125 } as const
 export const MAX_EXTRA_BOXES = 10
 
@@ -132,18 +145,18 @@ export function getPlan(id: unknown): Plan | null {
   if (Object.prototype.hasOwnProperty.call(PLANS, id)) return PLANS[id]
   // The ID carries the selected hardware quantities across signup, payment, and
   // fulfillment. Recompute the full price server-side; never trust a browser total.
-  const match = /^box-(plus|pro)-annual-([1-5])-x(0|[1-9]|10)-(0|[1-9]|10)$/.exec(id)
+  const match = /^box-(plus|pro)-(annual|lifetime-v2)-([1-5])-x(0|[1-9]|10)-(0|[1-9]|10)$/.exec(id)
   if (!match) return null
-  const [, key, connections, p, r] = match
+  const [, key, term, connections, p, r] = match
   const extraPlus = Number(p), extraPro = Number(r)
   if (!extraPlus && !extraPro) return null
-  const base = PLANS[`box-${key}-annual-${connections}`]
+  const base = PLANS[`box-${key}-${term}-${connections}`]
   if (!base) return null
   const fee = extraPlus * EXTRA_BOX_PRICES.plus + extraPro * EXTRA_BOX_PRICES.pro
   const plus = extraPlus + (key === 'plus' ? 1 : 0)
   const pro = extraPro + (key === 'pro' ? 1 : 0)
   const device = [plus ? `ONN 4K Plus × ${plus}` : '', pro ? `ONN 4K Pro × ${pro}` : ''].filter(Boolean).join(' + ')
-  return { ...base, id, extraPlus, extraPro, device, name: `${device} · Annual · ${connections} connection${connections === '1' ? '' : 's'}`, price: base.price + fee, setupFee: (base.setupFee || 0) + fee }
+  return { ...base, id, extraPlus, extraPro, device, name: `${device} · ${term === 'annual' ? 'Annual' : 'Lifetime'} · ${connections} connection${connections === '1' ? '' : 's'}`, price: base.price + fee, setupFee: (base.setupFee || 0) + fee }
 }
 
 // How many months of service a plan adds (lifetime = 1200)
@@ -159,13 +172,27 @@ export const BUNDLE_PLANS: Plan[] = PLAN_LIST.filter((p) => p.kind === 'bundle')
 
 // Box bundle for a box + rate plan ('monthly', annual connections 1–5, or { lifetime: 1 | 5 })
 export function boxPlan(boxKey: string | undefined, rate: 'monthly' | number | { lifetime: number }): Plan | null {
-  if (typeof rate === 'object') return getPlan(`box-${boxKey}-lifetime-${rate.lifetime}`)
+  if (typeof rate === 'object') return getPlan(`box-${boxKey}-lifetime-v2-${rate.lifetime}`)
   return getPlan(`box-${boxKey}-${rate === 'monthly' ? 'monthly' : `annual-${rate}`}`)
 }
 
 // Construct only canonical IDs; every quantity and price is checked by getPlan.
 export function annualBoxPlan(boxKey: BoxKey, connections: number, extraPlus = 0, extraPro = 0): Plan | null {
   return getPlan(`box-${boxKey}-annual-${connections}${extraPlus || extraPro ? `-x${extraPlus}-${extraPro}` : ''}`)
+}
+
+export function lifetimeBoxPlan(boxKey: BoxKey, connections: number, extraPlus = 0, extraPro = 0): Plan | null {
+  return getPlan(`box-${boxKey}-lifetime-v2-${connections}${extraPlus || extraPro ? `-x${extraPlus}-${extraPro}` : ''}`)
+}
+
+// Old lifetime bundle links should use the new price for new orders, while
+// getPlan continues to resolve old IDs for existing orders and sales.
+export function currentCheckoutPlan(id: unknown): Plan | null {
+  if (typeof id === 'string') {
+    const old = /^box-(plus|pro)-lifetime-(1|5)$/.exec(id)
+    if (old) return getPlan(`box-${old[1]}-lifetime-v2-${old[2]}`)
+  }
+  return getPlan(id)
 }
 
 // Plans an existing customer can buy or renew from their account.
