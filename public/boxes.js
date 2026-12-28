@@ -24,21 +24,36 @@
   var form = $('box-builder');
   if (!form) return;
   var annual = form.dataset.annual.split(',').map(Number);
+  var lifetimePrices = {1: Number(form.dataset.lifetimeSingle), 5: Number(form.dataset.lifetimeFive)};
+  var duration = $('box-term');
+  var reminders = form.querySelectorAll('[data-box-reminder]');
   var plural = function (n) { return n + ' connection' + (n > 1 ? 's' : ''); };
   function update() {
     var model = $('box-model').value, screens = $('box-screens');
+    var lifetime = duration.value === 'lifetime';
+    var counts = lifetime ? [1,5] : [1,2,3,4,5];
     var n = Number(screens.value) || 1;
+    if (counts.indexOf(n) < 0) n = 5;
     var name = model === 'pro' ? 'ONN 4K Pro' : 'ONN 4K Plus';
     var fee = Number(model === 'pro' ? form.dataset.proFee : form.dataset.plusFee);
     var extraPlus = Number($('extra-plus').value) || 0;
     var extraPro = Number($('extra-pro').value) || 0;
     var plusCost = extraPlus * Number(form.dataset.extraPlus);
     var proCost = extraPro * Number(form.dataset.extraPro);
-    Array.from(screens.options).forEach(function (o) { o.textContent = plural(Number(o.value)) + ' — $' + (annual[Number(o.value)-1]+fee); });
-    var base = annual[n-1] + fee, total = base + plusCost + proCost;
-    $('box-sum-box').textContent = name + ' · Annual package';
+    var basePrice = function (count) { return fee + (lifetime ? lifetimePrices[count] : annual[count-1]); };
+    // Keep a valid connection choice when changing plan duration.
+    Array.from(screens.options).forEach(function (o) {
+      var count = Number(o.value), allowed = counts.indexOf(count) !== -1;
+      o.disabled = !allowed; o.hidden = !allowed;
+      if (allowed) o.textContent = plural(count) + ' — $' + basePrice(count) + (lifetime && count === 5 ? ' · Best lifetime value' : '');
+    });
+    screens.value = String(n);
+    var base = basePrice(n), total = base + plusCost + proCost;
+    $('box-sum-box').textContent = name + (lifetime ? ' · Lifetime package' : ' · Annual package');
     $('box-sum-fee').textContent = '$' + base;
-    $('box-sum-plan').textContent = plural(n) + ' · 12 months';
+    $('box-sum-plan').textContent = plural(n) + (lifetime ? ' · Lifetime access' : ' · 12 months');
+    $('box-renewal-note').textContent = lifetime ? 'One-time payment. No annual renewals. US shipping.' : 'After 12 months, renew service only. US shipping.';
+    Array.from(reminders).forEach(function (node) { node.textContent = 'First box includes the ONN device with WKTV pre-installed + ' + (lifetime ? 'lifetime plan.' : '1-year plan.'); });
     $('box-extra-plus-row').hidden = !extraPlus;
     $('box-extra-plus-label').textContent = 'Extra ONN 4K Plus × ' + extraPlus;
     $('box-extra-plus-total').textContent = '$' + plusCost;
@@ -46,7 +61,7 @@
     $('box-extra-pro-label').textContent = 'Extra ONN 4K Pro × ' + extraPro;
     $('box-extra-pro-total').textContent = '$' + proCost;
     $('box-sum-total').textContent = '$' + total;
-    var id = 'box-' + model + '-annual-' + n + (extraPlus || extraPro ? '-x' + extraPlus + '-' + extraPro : '');
+    var id = 'box-' + model + (lifetime ? '-lifetime-v2-' : '-annual-') + n + (extraPlus || extraPro ? '-x' + extraPlus + '-' + extraPro : '');
     $('box-order').href = '/pay?plan=' + id;
     $('box-order').textContent = 'Order my box · $' + total + ' ↗';
   }

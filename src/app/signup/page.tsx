@@ -3,14 +3,14 @@
 import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { getPlan, connectionUpgrades, SIGNUP_PLAN_OPTIONS, type Plan } from '@/lib/plans'
+import { getPlan, currentCheckoutPlan, connectionUpgrades, SIGNUP_PLAN_OPTIONS, type Plan } from '@/lib/plans'
 import ConnectionWarning from '@/components/ConnectionWarning'
 
 function planLabel(p: Plan) {
   if (p.kind === 'trial') return `${p.name} — ${p.price === 0 ? 'FREE' : `$${p.price}`}`
   if (p.kind === 'monthly') return `${p.name} · 1 connection — $${p.price}`
   if (p.kind === 'annual') return `Annual · ${p.connections} connection${p.connections > 1 ? 's' : ''} — $${p.price}/year${p.badge ? ` (${p.badge})` : ''}`
-  if (p.kind === 'bundle' && p.months === 12) return `${p.name} — $${p.price}`
+  if (p.kind === 'bundle' && (p.months === 12 || p.months === 1200)) return `${p.name} — $${p.price}`
   if (p.kind === 'bundle') return p.setupFee !== undefined
     ? `${p.device} box ($${p.setupFee} setup) + ${p.months === 1200 ? `Lifetime · ${p.connections} connection${p.connections > 1 ? 's' : ''} ($${p.discount} off)` : p.months === 12 ? `Annual · ${p.connections} connection${p.connections > 1 ? 's' : ''}` : 'Monthly'} — $${p.price} today`
     : `${p.name} — $${p.price}`
@@ -21,7 +21,7 @@ function SignupContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   // Start with the plan picked on the homepage (if any); the customer can change it here
-  const [planId, setPlanId] = useState<string>(getPlan(searchParams.get('plan'))?.id || '')
+  const [planId, setPlanId] = useState<string>(currentCheckoutPlan(searchParams.get('plan'))?.id || '')
   const plan = getPlan(planId)
   // Keep a shared promo link (?promo=CODE) on the way to checkout
   const promoParam = searchParams.get('promo') ? `&promo=${encodeURIComponent(searchParams.get('promo')!.slice(0, 32))}` : ''
@@ -78,7 +78,7 @@ function SignupContent() {
     { label: 'Flexible plans', kind: 'monthly' },
     { label: 'Annual', kind: 'annual' },
     { label: 'Lifetime (one-time payment)', kind: 'lifetime' },
-    { label: 'Streaming box + annual plan', kind: 'bundle' },
+    { label: 'Streaming box + annual or lifetime plan', kind: 'bundle' },
   ]
 
   return (

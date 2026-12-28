@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getSession, getSessionCookieName } from '@/lib/auth'
 import { insertPayment } from '@/lib/sales'
-import { getPlan, paymentNoteCode, PAYMENT_METHODS, PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/lib/plans'
+import { getPlan, currentCheckoutPlan, paymentNoteCode, PAYMENT_METHODS, PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/lib/plans'
 import { normalizeUsername, usernameError, passwordError } from '@/lib/iptv-login'
 import { isTrialDevice } from '@/lib/devices'
 import { US_STATES } from '@/lib/shipping'
@@ -83,6 +83,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Please choose a valid plan.' }, { status: 400 })
     }
 
+    if (currentCheckoutPlan(plan.id)?.id !== plan.id) {
+      return NextResponse.json({ error: 'This lifetime box offer has changed. Reopen checkout for the current package price.' }, { status: 400 })
+    }
     const isFreeTrial = plan.price === 0
     // How they paid (Cash App, Zelle, Venmo or Apple Pay) and the name/handle they paid from
     const method: PaymentMethod = PAYMENT_METHODS.includes(body?.paymentMethod) ? body.paymentMethod : 'cashapp'

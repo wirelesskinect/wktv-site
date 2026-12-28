@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { siteConfig } from '@/config/site'
-import { getPlan, connectionUpgrades, paymentNoteCode, PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/lib/plans'
+import { currentCheckoutPlan, connectionUpgrades, paymentNoteCode, PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/lib/plans'
 import ConnectionWarning from '@/components/ConnectionWarning'
 import TrialIntake from '@/components/TrialIntake'
 import BoxPlanPicker from '@/components/BoxPlanPicker'
@@ -15,7 +15,7 @@ import { USERNAME_RULE, PASSWORD_RULE, normalizeUsername, usernameError, passwor
 function PaymentContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const plan = getPlan(searchParams.get('plan'))
+  const plan = currentCheckoutPlan(searchParams.get('plan'))
   const planId = plan?.id
   
   const [cashAppName, setCashAppName] = useState('')
@@ -430,7 +430,7 @@ function PaymentContent() {
                 Disclaimer: put <b>only {noteCode}</b> in the note. Please don’t write anything else, like the plan or service name.
                 {' '}
                 {plan.kind === 'bundle'
-                  ? '(Box codes: PLUS or PRO = primary box; A + connections = annual. P and R followed by numbers indicate additional Plus and Pro boxes. Copy the exact code above.)'
+                  ? '(Box codes: PLUS or PRO = primary box; A + connections = annual; L + connections = lifetime. P and R followed by numbers indicate additional Plus and Pro boxes. Copy the exact code above.)'
                   : '(Copy the exact code above. A = annual, M = monthly, M3C1 = 3 months, M6C1 = 6 months, L = lifetime.)'}
               </p>
             </div>
