@@ -21,6 +21,8 @@ const BRAND = 'WKTV'
 const HEADER_IMG = `${SITE_URL}/email/trial-header.jpg`
 const SETUP_URL = `${SITE_URL}/support.html#connect`
 const ACCOUNT_URL = `${SITE_URL}/dashboard`
+const INSTALL_VIDEO_URL = 'https://www.youtube.com/shorts/DBgqIg_N9v4'
+const INSTALL_VIDEO_THUMBNAIL = 'https://i.ytimg.com/vi/DBgqIg_N9v4/hqdefault.jpg'
 const PLANS_URL = `${SITE_URL}/#plans`
 
 // Colors
@@ -222,6 +224,19 @@ const startWatching = () =>
     'Sign in with your username and password above.',
   ], [SETUP_URL, 'View device setup guide'])
 
+// Email clients generally block YouTube iframes. Use a linked thumbnail and text fallback.
+function installationVideo(): string {
+  return [
+    box('Watch the WKTV installation video',
+      'Follow the short tutorial, then use the setup guide for your specific device.',
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td align="center"><a href="${INSTALL_VIDEO_URL}"><img src="${INSTALL_VIDEO_THUMBNAIL}" width="420" alt="Watch the WKTV installation video on YouTube" style="display:block;width:100%;max-width:420px;height:auto;border:0;border-radius:10px"></a></td></tr><tr><td align="center" style="padding-top:12px">${t(`<a href="${INSTALL_VIDEO_URL}" style="font-size:16px;font-weight:700;color:#ffffff;text-decoration:underline">▶ Watch on YouTube</a>`)}</td></tr></table>`),
+    button(SETUP_URL, 'View device setup guide'),
+  ].join('\n')
+}
+
+const installationVideoText = () =>
+  `\n\nWatch the WKTV installation video: ${INSTALL_VIDEO_URL}\nStep-by-step device setup guide: ${SETUP_URL}`
+
 // ---------- The emails ----------
 
 // 1) Welcome email after a website account is created. The website password is never emailed.
@@ -237,9 +252,10 @@ export async function sendWelcomeEmail(opts: { to: string; name?: string | null 
       'We activate it and email you your TV login.',
       'Install the app on your device and start watching.',
     ], [PLANS_URL, 'See plans']),
+    installationVideo(),
     box('Forgot your password?', `Email {{ADMIN}} and we’ll help you reset it. We’ll never ask for your password by email.`),
   ])
-  const text = `${first ? `Hi ${first}, your` : 'Your'} ${BRAND} account is ready.\n\nSign in any time with ${opts.to} and the password you chose: ${ACCOUNT_URL}\n\nWhat happens next:\n1. Choose a plan or start your free 24-hour trial: ${PLANS_URL}\n2. We activate it and email you your TV login.\n3. Install the app on your device and start watching.\n\nForgot your password? Email the help address below and we'll help you reset it. We'll never ask for your password by email.`
+  const text = `${first ? `Hi ${first}, your` : 'Your'} ${BRAND} account is ready.\n\nSign in any time with ${opts.to} and the password you chose: ${ACCOUNT_URL}\n\nWhat happens next:\n1. Choose a plan or start your free 24-hour trial: ${PLANS_URL}\n2. We activate it and email you your TV login.\n3. Install the app on your device and start watching.${installationVideoText()}\n\nForgot your password? Email the help address below and we'll help you reset it. We'll never ask for your password by email.`
   return send(opts.to, `Welcome to ${BRAND}: your account is ready`, html, text)
 }
 
@@ -308,6 +324,7 @@ export async function sendPlanActivatedEmail(opts: {
       button(ACCOUNT_URL, 'View my account'),
       next ? divider() : '',
       next,
+      kind === 'trial' || kind === 'plan' ? installationVideo() : '',
       referBox(opts.username),
     ],
   )
@@ -319,7 +336,7 @@ export async function sendPlanActivatedEmail(opts: {
       : kind === 'renewal'
         ? ''
         : `\n\nStart watching:\n1. Open the setup guide and pick your device: ${SETUP_URL}\n2. Install the ${BRAND} app.\n3. Sign in with your username and password.`
-  const text = `${plainHead}\n\n${plain(sub)}\n\nUsername: ${opts.username}\nPassword: ${opts.password}\nPlan: ${opts.planName}\nConnections: ${opts.connections}\n${expires ? `Expires: ${expires}\n` : ''}\nUsername and password are case sensitive. Keep them private.\nYour account: ${ACCOUNT_URL}${plainNext}${referText(opts.username)}`
+  const text = `${plainHead}\n\n${plain(sub)}\n\nUsername: ${opts.username}\nPassword: ${opts.password}\nPlan: ${opts.planName}\nConnections: ${opts.connections}\n${expires ? `Expires: ${expires}\n` : ''}\nUsername and password are case sensitive. Keep them private.\nYour account: ${ACCOUNT_URL}${plainNext}${kind === 'trial' || kind === 'plan' ? installationVideoText() : ''}${referText(opts.username)}`
 
   const subject = kind === 'box' ? `Your ${BRAND} box order is confirmed` : `${title}: your ${BRAND} login`
   return send(opts.to, subject, html, text)
