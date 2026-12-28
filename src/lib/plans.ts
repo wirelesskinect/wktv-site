@@ -31,12 +31,16 @@ export interface Plan {
   servicePlanId?: string // the rate plan included with a box bundle (monthly-1, annual-N, lifetime-N)
   discount?: number // dollars taken off a box bundle (lifetime bundles)
   boxKey?: BoxKey
+  extraPlus?: number
+  extraPro?: number
 }
 
 export const PLAN_LIST: Plan[] = [
   { id: 'trial-free', name: 'Free 24-Hour Trial', price: 0, connections: 2, duration: '24 hours', kind: 'trial' },
   { id: 'trial-1mo', name: '1-Month Trial', price: 20, connections: 1, duration: '1 month', kind: 'trial' },
   { id: 'monthly-1', name: 'Monthly', price: 30, connections: 1, duration: '1 month', kind: 'monthly' },
+  { id: 'months-3', name: '3 Months', price: 80, connections: 1, duration: '3 months', kind: 'monthly', months: 3 },
+  { id: 'months-6', name: '6 Months', price: 150, connections: 1, duration: '6 months', kind: 'monthly', months: 6 },
   { id: 'annual-1', name: '1 Connection Annual', price: 175, connections: 1, duration: '1 year', kind: 'annual' },
   { id: 'annual-2', name: '2 Connections Annual', price: 225, connections: 2, duration: '1 year', kind: 'annual' },
   { id: 'annual-3', name: '3 Connections Annual', price: 250, connections: 3, duration: '1 year', kind: 'annual' },
@@ -45,7 +49,11 @@ export const PLAN_LIST: Plan[] = [
   { id: 'lifetime-1', name: 'Lifetime 1 Connection', price: 600, connections: 1, duration: 'lifetime', kind: 'lifetime' },
   { id: 'lifetime-5', name: 'Lifetime 5 Connections', price: 850, connections: 5, duration: 'lifetime', kind: 'lifetime', badge: 'Best Lifetime Value' },
 ]
-PLAN_LIST.push(...boxBundles(PLAN_LIST))
+const ALL_BOX_PLANS = boxBundles(PLAN_LIST)
+// Retain previously offered monthly/lifetime IDs for historical orders.
+PLAN_LIST.push(...ALL_BOX_PLANS.filter(p => p.months === 12))
+export const EXTRA_BOX_PRICES = { plus: 90, pro: 125 } as const
+export const MAX_EXTRA_BOXES = 10
 
 // Box bundles = setup & activation fee + the chosen rate plan (lifetime: minus $50).
 // IDs: box-plus-monthly, box-plus-annual-1 … box-plus-annual-5,
@@ -106,7 +114,9 @@ const RETIRED_PLANS: Plan[] = (() => {
 // Box orders: PLUS or PRO + M (monthly), A + connections (annual) or L + connections (lifetime).
 // Example: PROA2 = Pro box, annual, 2 connections. PLUSL5 = Plus box, lifetime, 5 connections.
 export function paymentNoteCode(plan: Plan): string {
-  if (plan.kind === 'bundle') return `${/pro/i.test(plan.device || '') ? 'PRO' : 'PLUS'}${plan.months === 1200 ? `L${plan.connections}` : plan.months === 12 ? `A${plan.connections}` : plan.months === 1 ? 'M' : `${plan.months}C${plan.connections}`}`
+  if (plan.kind === 'bundle') return `${(plan.boxKey ? plan.boxKey === 'pro' : /pro/i.test(plan.device || '')) ? 'PRO' : 'PLUS'}${plan.months === 1200 ? `L${plan.connections}` : plan.months === 12 ? `A${plan.connections}` : plan.months === 1 ? 'M' : `${plan.months}C${plan.connections}`}${plan.extraPlus || plan.extraPro ? `P${plan.extraPlus || 0}R${plan.extraPro || 0}` : ''}`
+  if (plan.id === 'months-3') return 'M3C1'
+  if (plan.id === 'months-6') return 'M6C1'
   const letter = plan.kind === 'annual' ? 'A' : plan.kind === 'lifetime' ? 'L' : 'M'
   return `${letter}${plan.connections}`
 }
@@ -115,10 +125,25 @@ export const PAYMENT_METHODS = ['cashapp', 'zelle', 'venmo', 'applepay'] as cons
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = { cashapp: 'Cash App', zelle: 'Zelle', venmo: 'Venmo', applepay: 'Apple Pay' }
 
-export const PLANS: Record<string, Plan> = Object.fromEntries([...RETIRED_PLANS, ...PLAN_LIST].map((p) => [p.id, p]))
+export const PLANS: Record<string, Plan> = Object.fromEntries([...RETIRED_PLANS, ...ALL_BOX_PLANS, ...PLAN_LIST].map((p) => [p.id, p]))
 
 export function getPlan(id: unknown): Plan | null {
-  return typeof id === 'string' && Object.prototype.hasOwnProperty.call(PLANS, id) ? PLANS[id] : null
+  if (typeof id !== 'string') return null
+  if (Object.prototype.hasOwnProperty.call(PLANS, id)) return PLANS[id]
+  // The ID carries the selected hardware quantities across signup, payment, and
+  // fulfillment. Recompute the full price server-side; never trust a browser total.
+  const match = /^box-(plus|pro)-annual-([1-5])-x(0|[1-9]|10)-(0|[1-9]|10)$/.exec(id)
+  if (!match) return null
+  const [, key, connections, p, r] = match
+  const extraPlus = Number(p), extraPro = Number(r)
+  if (!extraPlus && !extraPro) return null
+  const base = PLANS[`box-${key}-annual-${connections}`]
+  if (!base) return null
+  const fee = extraPlus * EXTRA_BOX_PRICES.plus + extraPro * EXTRA_BOX_PRICES.pro
+  const plus = extraPlus + (key === 'plus' ? 1 : 0)
+  const pro = extraPro + (key === 'pro' ? 1 : 0)
+  const device = [plus ? `ONN 4K Plus × ${plus}` : '', pro ? `ONN 4K Pro × ${pro}` : ''].filter(Boolean).join(' + ')
+  return { ...base, id, extraPlus, extraPro, device, name: `${device} · Annual · ${connections} connection${connections === '1' ? '' : 's'}`, price: base.price + fee, setupFee: (base.setupFee || 0) + fee }
 }
 
 // How many months of service a plan adds (lifetime = 1200)
@@ -136,6 +161,11 @@ export const BUNDLE_PLANS: Plan[] = PLAN_LIST.filter((p) => p.kind === 'bundle')
 export function boxPlan(boxKey: string | undefined, rate: 'monthly' | number | { lifetime: number }): Plan | null {
   if (typeof rate === 'object') return getPlan(`box-${boxKey}-lifetime-${rate.lifetime}`)
   return getPlan(`box-${boxKey}-${rate === 'monthly' ? 'monthly' : `annual-${rate}`}`)
+}
+
+// Construct only canonical IDs; every quantity and price is checked by getPlan.
+export function annualBoxPlan(boxKey: BoxKey, connections: number, extraPlus = 0, extraPro = 0): Plan | null {
+  return getPlan(`box-${boxKey}-annual-${connections}${extraPlus || extraPro ? `-x${extraPlus}-${extraPro}` : ''}`)
 }
 
 // Plans an existing customer can buy or renew from their account.
