@@ -224,6 +224,11 @@ export default function DashboardPage() {
             <p className="font-bold">📺 How to connect</p>
             <p className="text-sm text-muted">Setup steps for ONN, Fire TV, Android, and Apple.</p>
           </a>
+          <div className="tile">
+            <p className="font-bold mb-2">WKTV installation video</p>
+            <iframe src="https://www.youtube-nocookie.com/embed/DBgqIg_N9v4" title="WKTV installation video" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{ width: '100%', aspectRatio: '9 / 16', maxHeight: 440, border: 0, borderRadius: 10 }} />
+            <a href="https://www.youtube.com/shorts/DBgqIg_N9v4" target="_blank" rel="noopener noreferrer" className="link text-sm">Watch on YouTube ↗</a>
+          </div>
           <a href="/troubleshooting.html" className="tile">
             <p className="font-bold">🛠 Troubleshooting</p>
             <p className="text-sm text-muted">Quick fixes for login, channels, and buffering.</p>
